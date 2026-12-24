@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Explore DNS records, response times, and TTL-aware caching.">
+    <title>DNS Lens — DNS lookup workbench</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="/app.js" defer></script>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="/" aria-label="DNS Lens home">
+            <span class="brand-mark" aria-hidden="true">D</span>
+            <span>DNS <strong>Lens</strong></span>
+        </a>
+        <a class="api-link" href="/api/lookup?domain=example.com&amp;type=A">JSON API <span aria-hidden="true">↗</span></a>
+    </header>
+    <main class="page">
+        <section class="intro">
+            <div class="eyebrow"><span class="pulse"></span> DNS LOOKUP WORKBENCH</div>
+            <h1>See what DNS<br><em>is telling you.</em></h1>
+            <p class="lead">Inspect records, compare resolver times, and watch answers move through a TTL-aware browser cache.</p>
+        </section>
+        <section class="lookup-panel" aria-labelledby="lookup-heading">
+            <div class="panel-heading">
+                <div><p class="section-label">NEW QUERY</p><h2 id="lookup-heading">Look up a record</h2></div>
+                <span class="panel-icon" aria-hidden="true">⌕</span>
+            </div>
+            <form id="lookup-form" class="lookup-form">
+                <label for="domain">Hostname or URL</label>
+                <div class="query-row">
+                    <input id="domain" name="domain" type="text" placeholder="example.com"
+                           autocomplete="url" required maxlength="2048">
+                    <label class="visually-hidden" for="record_type">DNS record type</label>
+                    <select id="record_type" name="record_type">
+                        <option>A</option><option>AAAA</option><option>CNAME</option><option>MX</option>
+                        <option>NS</option><option>SOA</option><option>TXT</option><option>CAA</option>
+                    </select>
+                    <button id="resolve-button" type="submit">Resolve <span aria-hidden="true">→</span></button>
+                </div>
+                <p class="hint">Try a domain, a full https URL, or a record name such as _dmarc.example.com.</p>
+            </form>
+            <div id="notice" class="notice error-notice" role="alert" hidden>
+                <span class="notice-symbol" aria-hidden="true">!</span>
+                <div><strong>Lookup could not complete</strong><p id="error-message"></p></div>
+            </div>
+            <section id="result-card" class="result-card" aria-live="polite" hidden>
+                <div class="result-top">
+                    <div><p class="section-label">RESULT</p><h2><span id="result-domain"></span> <span id="result-type" class="type-pill"></span></h2></div>
+                    <span id="result-status" class="status-pill"><span></span><span id="status-text"></span></span>
+                </div>
+                <div id="record-list" class="record-list"></div>
+                <div class="result-meta">
+                    <div><span>Lookup time</span><strong id="result-time"></strong></div>
+                    <div><span>Answer TTL</span><strong id="result-ttl"></strong></div>
+                    <div><span>TTL remaining</span><strong id="result-remaining"></strong></div>
+                </div>
+            </section>
+        </section>
+        <section class="stats-grid" aria-label="Cache overview">
+            <article class="stat-card"><span class="stat-icon purple" aria-hidden="true">◈</span><div><p class="stat-label">CACHE ENTRIES</p><p id="stat-entries" class="stat-value">0 <small>/ 128</small></p></div></article>
+            <article class="stat-card"><span class="stat-icon mint" aria-hidden="true">↻</span><div><p class="stat-label">CACHE HITS</p><p id="stat-hits" class="stat-value">0</p></div></article>
+            <article class="stat-card"><span class="stat-icon amber" aria-hidden="true">⌁</span><div><p class="stat-label">DNS LOOKUPS</p><p id="stat-misses" class="stat-value">0</p></div></article>
+        </section>
+        <section class="history-panel">
+            <div class="history-heading">
+                <div><p class="section-label">YOUR SESSION</p><h2>Recent lookups</h2></div>
+                <button id="clear-history" class="text-button" type="button" hidden>Clear history</button>
+            </div>
+            <div id="history-table-wrap" class="table-wrap" hidden>
+                <table>
+                    <thead><tr><th>HOSTNAME</th><th>TYPE</th><th>ANSWERS</th><th>RESULT</th><th>TIME</th></tr></thead>
+                    <tbody id="history-body"></tbody>
+                </table>
+            </div>
+            <div id="empty-history" class="empty-state"><span aria-hidden="true">⌕</span><p>Your queries will show up here.</p></div>
+            <div class="history-footer">
+                <span>History is private to this browser session; cache resets when this page reloads.</span>
+                <button id="clear-cache" class="text-button" type="button">Clear browser cache</button>
+            </div>
+        </section>
+        <aside class="note">
+            <span class="note-icon" aria-hidden="true">i</span>
+            <p><strong>About this demo</strong> The hosted preview sends DNS queries to Cloudflare's DNS-over-HTTPS JSON endpoint. Successful answers are cached in this browser for the answer TTL. The Python project uses your machine's configured resolver instead.</p>
+        </aside>
+        <footer>DNS LENS <span>·</span> A clear view of the Domain Name System</footer>
+    </main>
+</body>
+</html>

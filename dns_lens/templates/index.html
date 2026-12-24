@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Explore DNS records, response times, and TTL-aware caching.">
+    <title>DNS Lens — DNS lookup workbench</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="{{ url_for('home') }}" aria-label="DNS Lens home">
+            <span class="brand-mark" aria-hidden="true">D</span>
+            <span>DNS <strong>Lens</strong></span>
+        </a>
+        <a class="api-link" href="{{ url_for('api_lookup') }}?domain=example.com&amp;type=A">JSON API <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main class="page">
+        <section class="intro">
+            <div class="eyebrow"><span class="pulse"></span> DNS LOOKUP WORKBENCH</div>
+            <h1>See what DNS<br><em>is telling you.</em></h1>
+            <p class="lead">Inspect records, compare response times, and watch answers move through a TTL-aware cache.</p>
+        </section>
+
+        <section class="lookup-panel" aria-labelledby="lookup-heading">
+            <div class="panel-heading">
+                <div>
+                    <p class="section-label">NEW QUERY</p>
+                    <h2 id="lookup-heading">Look up a record</h2>
+                </div>
+                <span class="panel-icon" aria-hidden="true">⌕</span>
+            </div>
+            <form action="{{ url_for('lookup_form') }}" method="post" class="lookup-form">
+                <label for="domain">Hostname or URL</label>
+                <div class="query-row">
+                    <input id="domain" name="domain" type="text" value="{{ form_domain }}"
+                           placeholder="example.com" autocomplete="url" required maxlength="2048">
+                    <label class="visually-hidden" for="record_type">DNS record type</label>
+                    <select id="record_type" name="record_type">
+                        {% for kind in record_types %}
+                        <option value="{{ kind }}" {% if kind == selected_type %}selected{% endif %}>{{ kind }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit">Resolve <span aria-hidden="true">→</span></button>
+                </div>
+                <p class="hint">Try a domain, a full https URL, or a record name such as _dmarc.example.com.</p>
+            </form>
+
+            {% if error %}
+            <div class="notice error-notice" role="alert">
+                <span class="notice-symbol" aria-hidden="true">!</span>
+                <div><strong>Lookup could not complete</strong><p>{{ error }}</p></div>
+            </div>
+            {% endif %}
+
+            {% if result %}
+            <div class="result-card" aria-live="polite">
+                <div class="result-top">
+                    <div>
+                        <p class="section-label">RESULT</p>
+                        <h2>{{ result.domain }} <span class="type-pill">{{ result.record_type }}</span></h2>
+                    </div>
+                    <span class="status-pill {% if result.status == 'CACHE HIT' %}cached{% else %}fresh{% endif %}">
+                        <span></span>{{ result.status }}
+                    </span>
+                </div>
+                <div class="record-list">
+                    {% for record in result.records %}
+                    <div class="record-row">
+                        <code>{{ record }}</code>
+                        <span class="record-index">{{ "%02d"|format(loop.index) }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="result-meta">
+                    <div><span>Lookup time</span><strong>{{ result.response_time_ms }} ms</strong></div>
+                    <div><span>Answer TTL</span><strong>{{ result.ttl_seconds }} sec</strong></div>
+                    <div><span>TTL remaining</span><strong>{{ result.ttl_remaining_seconds }} sec</strong></div>
+                </div>
+            </div>
+            {% endif %}
+        </section>
+
+        <section class="stats-grid" aria-label="Cache overview">
+            <article class="stat-card">
+                <span class="stat-icon purple" aria-hidden="true">◈</span>
+                <div><p class="stat-label">CACHE ENTRIES</p><p class="stat-value">{{ cache_stats.entries }} <small>/ {{ cache_stats.capacity }}</small></p></div>
+            </article>
+            <article class="stat-card">
+                <span class="stat-icon mint" aria-hidden="true">↻</span>
+                <div><p class="stat-label">CACHE HITS</p><p class="stat-value">{{ cache_stats.hits }}</p></div>
+            </article>
+            <article class="stat-card">
+                <span class="stat-icon amber" aria-hidden="true">⌁</span>
+                <div><p class="stat-label">DNS LOOKUPS</p><p class="stat-value">{{ cache_stats.misses }}</p></div>
+            </article>
+        </section>
+
+        <section class="history-panel">
+            <div class="history-heading">
+                <div><p class="section-label">YOUR SESSION</p><h2>Recent lookups</h2></div>
+                {% if history %}
+                <form action="{{ url_for('clear_history') }}" method="post">
+                    <button class="text-button" type="submit">Clear history</button>
+                </form>
+                {% endif %}
+            </div>
+            {% if history %}
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>HOSTNAME</th><th>TYPE</th><th>ANSWERS</th><th>RESULT</th><th>TIME</th></tr></thead>
+                    <tbody>
+                    {% for item in history %}
+                    <tr>
+                        <td class="host-cell">{{ item.domain }}</td>
+                        <td><span class="table-type">{{ item.record_type }}</span></td>
+                        <td>{{ item.count }}</td>
+                        <td><span class="table-status {% if item.status == 'CACHE HIT' %}cached{% endif %}">{{ item.status }}</span></td>
+                        <td class="time-cell">{{ item.when }}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state"><span aria-hidden="true">⌕</span><p>Your queries will show up here.</p></div>
+            {% endif %}
+            <div class="history-footer">
+                <span>History is private to this browser session and keeps the latest 12 queries.</span>
+                <form action="{{ url_for('clear_cache') }}" method="post">
+                    <button class="text-button" type="submit">Clear shared cache</button>
+                </form>
+            </div>
+        </section>
+
+        <aside class="note">
+            <span class="note-icon" aria-hidden="true">i</span>
+            <p><strong>About the cache</strong> DNS Lens caches successful answers for the TTL returned with the record. The first lookup uses your system-configured DNS resolver; repeat lookups can be served from this app’s in-memory cache.</p>
+        </aside>
+        <footer>DNS LENS <span>·</span> A clear view of the Domain Name System</footer>
+    </main>
+</body>
+</html>
